@@ -13,7 +13,7 @@ class ObservationApiController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = ObservationRequest::with(['telescope:id,code,name', 'requester:id,name'])
+        $query = ObservationRequest::with(['telescope', 'requester'])
             ->orderBy('priority')
             ->orderByDesc('created_at');
 
@@ -45,11 +45,11 @@ class ObservationApiController extends Controller
             'scheduled_start' => $obs->scheduled_start?->toIso8601String(),
             'scheduled_end' => $obs->scheduled_end?->toIso8601String(),
             'telescope' => [
-                'id' => $obs->telescope->id,
-                'code' => $obs->telescope->code,
-                'name' => $obs->telescope->name,
+                'id' => $obs->telescope?->id,
+                'code' => $obs->telescope?->code ?? 'N/A',
+                'name' => $obs->telescope?->name ?? 'Unknown',
             ],
-            'requester' => $obs->requester->name,
+            'requester' => $obs->requester?->name ?? 'Unknown',
         ]);
 
         return response()->json([
@@ -61,8 +61,9 @@ class ObservationApiController extends Controller
 
     public function timeline(Request $request): JsonResponse
     {
-        $telescopes = Telescope::orderBy('code')->get(['id', 'code', 'name', 'status']);
-        $scheduled = ObservationRequest::with('telescope:id,code')
+        $telescopes = Telescope::orderBy('code')->get(['id', 'observatory_id', 'code', 'name', 'status']);
+
+        $scheduled = ObservationRequest::with('telescope')
             ->whereIn('status', [ObservationStatus::Scheduled->value, ObservationStatus::Capturing->value])
             ->whereNotNull('scheduled_start')
             ->whereNotNull('scheduled_end')
@@ -70,7 +71,7 @@ class ObservationApiController extends Controller
             ->map(fn (ObservationRequest $obs) => [
                 'id' => $obs->id,
                 'telescope_id' => $obs->telescope_id,
-                'telescope_code' => $obs->telescope->code,
+                'telescope_code' => $obs->telescope?->code ?? 'N/A',
                 'target_name' => $obs->target_name,
                 'filter' => $obs->filter,
                 'priority' => $obs->priority,

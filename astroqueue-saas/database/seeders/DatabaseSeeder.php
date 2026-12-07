@@ -43,6 +43,7 @@ class DatabaseSeeder extends Seeder
         $camilo = User::create([
             'observatory_id' => $andes->id,
             'name' => 'Camilo Beltran',
+            'email' => 'camilo@andes-obs.org',
             'role' => UserRole::Astronomer->value,
             'password' => Hash::make('password123'),
         ]);
